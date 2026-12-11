@@ -1,0 +1,3 @@
+# L'installateur Windows doit garder des fins de ligne CRLF, y compris sur GitHub Pages
+*.bat text eol=crlf
+*.png binary

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Planétarium M80</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Navigateur de vidéos pour planétarium mobile">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Planétarium M80</h1>
+  <input id="recherche" type="search" placeholder="Rechercher une vidéo…" autocomplete="off">
+  <span id="etatEcran">Projection : prête</span>
+  <div class="droite">
+    <button id="chrono" title="Chronomètre — un clic le remet à zéro">
+      <span class="c-lib">CHRONO</span><span class="c-temps">00:00:00</span>
+    </button>
+    <label class="lien">Taille <input id="taille" type="range" min="110" max="360" step="10"></label>
+    <button id="btnReglages" title="Réglages (dossier des vidéos)">⚙ Réglages</button>
+  </div>
+</header>
+
+<div id="bandeau">
+  <span>L'accès aux dossiers doit être réautorisé pour cette session.</span>
+  <button id="btnAutoriser">Autoriser</button>
+</div>
+
+<main>
+  <div id="accueil">
+    <strong>Aucun dossier de vidéos choisi.</strong><br>
+    Choisissez le dossier qui contient vos vidéos et leurs vignettes.<br>
+    <button id="btnAccueil">Choisir le dossier…</button>
+  </div>
+  <div id="grille"></div>
+  <div id="vide">Aucune vidéo trouvée.</div>
+</main>
+
+<div id="erreur"></div>
+
+<div id="barre">
+  <button id="btnPause" title="Pause / reprise (Espace)" disabled>⏸</button>
+  <button id="btnStop" title="Arrêter (Échap)" disabled>⏹</button>
+  <div id="lecture" class="rien">Aucune lecture</div>
+  <input id="seek" type="range" min="0" max="1000" value="0" disabled>
+  <div id="temps">0:00 / 0:00</div>
+</div>
+
+<dialog id="reglages">
+  <form method="dialog">
+    <h2>Réglages</h2>
+    <p>Chaque vidéo est associée à la vignette qui porte le même nom (ex. <em>amas.mp4</em> ↔ <em>amas.jpg</em>).
+       Les dossiers restent sur cet ordinateur : rien n'est envoyé sur Internet.</p>
+
+    <div class="champ">
+      <label>Dossier principal (contenant les sous-dossiers « images » et « vidéos »)</label>
+      <div class="ligne"><button type="button" id="btnRacine">Choisir le dossier principal…</button></div>
+    </div>
+    <div class="champ">
+      <label>Dossier des vidéos</label>
+      <div class="ligne"><div class="valeur" id="nomVideos">Non défini</div><button type="button" id="btnVideos">Choisir…</button></div>
+    </div>
+    <div class="champ">
+      <label>Dossier des vignettes</label>
+      <div class="ligne"><div class="valeur" id="nomImages">Non défini</div><button type="button" id="btnImages">Choisir…</button></div>
+    </div>
+    <div class="champ">
+      <label>Lecteur vidéo</label>
+      <div class="ligne radios">
+        <label><input type="radio" name="moteur" value="navigateur"> Navigateur (fenêtre plein écran)</label>
+        <label><input type="radio" name="moteur" value="vlc"> VLC (comme l'ancien logiciel)</label>
+      </div>
+    </div>
+    <div class="champ" id="blocVlc">
+      <label>Dossier des vidéos — chemin complet (pour VLC)</label>
+      <input type="text" id="cheminVideos" placeholder="D:\NAVIGATOR\vidéos" spellcheck="false">
+      <label>Chemin de vlc.exe (vide = détection automatique)</label>
+      <input type="text" id="cheminVlc" placeholder="C:\Program Files\VideoLAN\VLC\vlc.exe" spellcheck="false">
+      <div class="ligne"><a class="bouton" href="assistant-vlc/installer-vlc.bat" download>⬇ Télécharger l'assistant VLC</a><button type="button" id="btnTestVlc">Tester l'assistant</button></div>
+      <p>Un navigateur ne peut pas lancer VLC seul : l'assistant est un petit script Windows, à installer une fois (double-clic, sans droits administrateur). Au premier lancement, cochez « Toujours autoriser » dans la fenêtre du navigateur. En mode VLC, pause et déplacement dans la vidéo se font dans VLC ; le bouton Arrêt ferme VLC. Vos vidéos sont seulement lues, jamais modifiées.</p>
+    </div>
+    <div class="champ" id="blocEcran">
+      <label>Écran de projection (les vidéos s'y affichent en plein écran, puis la fenêtre se referme)</label>
+      <div class="ligne"><select id="selEcran"><option value="">Écran principal (par défaut)</option></select><button type="button" id="btnEcrans">Détecter les écrans</button></div>
+      <p id="noteEcran"></p>
+    </div>
+    <p id="noteRepli" style="display:none">Ce navigateur ne peut pas mémoriser les dossiers : il faudra les rechoisir à chaque ouverture (Chrome et Edge conservent le choix). Il peut afficher « importer / téléverser » : c'est seulement son libellé, <strong>rien n'est copié, envoyé ni modifié</strong> — les fichiers sont lus sur place.</p>
+    <div id="bilan"></div>
+    <div class="actions">
+      <button type="button" id="btnActualiser">↻ Actualiser la liste</button>
+      <button value="fermer">Fermer</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

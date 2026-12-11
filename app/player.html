@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Projection</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  body.idle { cursor: none; }
+  #msg { position: fixed; inset: 0; display: none; place-items: center; text-align: center; cursor: pointer;
+         color: #9fb0c3; font: 22px/1.6 system-ui, sans-serif; background: #000; }
+  #msg.on { display: grid; }
+  #msg b { display: block; color: #fff; font-size: 30px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<video id="v" playsinline></video>
+<div id="msg"><div><b>Écran de projection</b>Cliquez ici pour passer en plein écran et lancer la vidéo.</div></div>
+<script>
+// Fenêtre ouverte pour UNE lecture : plein écran, lecture, puis fermeture à la fin (ou à l'arrêt).
+const canal = new BroadcastChannel('planetarium');
+const v = document.getElementById('v');
+const msg = document.getElementById('msg');
+let nom = null;
+
+// Plein écran « élément » (clic) ou fenêtre ouverte en plein écran par le navigateur
+const pleinEcran = () => !!document.fullscreenElement ||
+  (window.innerWidth >= screen.width - 2 && window.innerHeight >= screen.height - 2);
+const envoyer = (o) => canal.postMessage({ from: 'display', ...o });
+const etat = () => envoyer({ type: 'state', name: nom, t: v.currentTime || 0,
+  duration: isFinite(v.duration) ? v.duration : 0, paused: v.paused, playing: !!nom && !v.ended, fs: pleinEcran() });
+
+// Rien de visible tant que la fenêtre est en plein écran ; sinon une consigne qui masque la vidéo.
+const majAffichage = () => msg.classList.toggle('on', !pleinEcran());
+
+async function entrerPleinEcran() {
+  if (document.fullscreenElement) return;
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch { /* geste utilisateur requis */ }
+  majAffichage();
+}
+
+async function lire() {
+  try { await v.play(); }
+  catch (e) {
+    if (e.name === 'NotAllowedError') envoyer({ type: 'needclick' });
+    else if (e.name !== 'AbortError') envoyer({ type: 'error', message: String(e.message || e) });
+  }
+}
+
+function jouer(src, titre) { nom = titre; v.src = src; v.load(); lire(); entrerPleinEcran(); etat(); }
+function arreter() { nom = null; v.pause(); v.removeAttribute('src'); v.load(); etat(); }
+
+canal.onmessage = ({ data: m }) => {
+  if (m.from !== 'control') return;
+  switch (m.type) {
+    case 'play': jouer(m.src, m.name); break;
+    case 'pause': v.pause(); break;
+    case 'resume': lire(); break;
+    case 'seek': if (nom) v.currentTime = m.t; break;
+    case 'stop': arreter(); setTimeout(() => window.close(), 100); break;
+    case 'close': window.close(); break;
+    case 'ping': envoyer({ type: 'hello', fs: pleinEcran() }); etat(); break;
+  }
+};
+
+['play', 'pause', 'seeked', 'loadedmetadata', 'emptied'].forEach((e) => v.addEventListener(e, etat));
+// Fin de la vidéo : on prévient le pilote puis on referme la fenêtre pour rendre l'écran au logiciel de planétarium.
+v.addEventListener('ended', () => { nom = null; etat(); setTimeout(() => window.close(), 150); });
+v.addEventListener('error', () => {
+  if (!nom) return;
+  const code = v.error && v.error.code;
+  envoyer({ type: 'error', message: code === 4
+    ? 'Format non lisible par ce navigateur (codec vidéo non pris en charge).' : 'Erreur de lecture (code ' + code + ').' });
+  nom = null; setTimeout(() => window.close(), 400);
+});
+setInterval(() => { if (nom) etat(); }, 250);
+
+// Si le plein écran n'a pas pu être obtenu automatiquement, un clic suffit (plein écran + lecture).
+document.addEventListener('click', async () => { await entrerPleinEcran(); if (nom && v.paused && !v.ended && !v.error) lire(); etat(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nom) { /* le pilote gère l'arrêt */ } });
+document.addEventListener('fullscreenchange', () => { majAffichage(); etat(); });
+window.addEventListener('resize', () => { majAffichage(); etat(); });
+window.addEventListener('beforeunload', () => envoyer({ type: 'closed' }));
+
+let minuterie;
+const reveiller = () => { document.body.classList.remove('idle'); clearTimeout(minuterie); minuterie = setTimeout(() => document.body.classList.add('idle'), 1500); };
+document.addEventListener('mousemove', reveiller); reveiller();
+
+majAffichage();
+entrerPleinEcran();
+envoyer({ type: 'hello', fs: pleinEcran() });
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Médias du planétarium : trop volumineux pour GitHub, ils restent sur l'ordinateur.
+/images/
+/vidéos/
+/videos/
+node_modules/
+
+# Configuration locale des outils
+/.claude/
